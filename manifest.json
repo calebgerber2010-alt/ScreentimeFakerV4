@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>ScreenTimeFaker</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <style>
+        * { box-sizing: border-box; }
+        html, body {
+            height: 100%; margin: 0;
+            font-family: -apple-system, 'SF Pro Display', 'SF Pro Text', Arial, sans-serif;
+            background: #f2f2f7;
+            color: #000;
+            overflow-x: hidden;
+        }
+
+        /* ── Navigation Bar ── */
+        .navbar {
+            background: rgba(242,242,247,0.94);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 0.5px solid #c6c6c8;
+            padding: 0 16px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .navbar-back {
+            position: absolute; left: 8px;
+            display: flex; align-items: center;
+            color: #007aff; font-size: 17px;
+            text-decoration: none; gap: 2px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .navbar-back svg { width: 12px; height: 20px; }
+        .navbar-title {
+            font-size: 17px; font-weight: 600;
+            color: #000; letter-spacing: -0.4px;
+        }
+        .navbar-right {
+            position: absolute; right: 16px;
+            color: #007aff; font-size: 17px;
+            cursor: pointer;
+        }
+
+        /* ── Screen Time card ── */
+        .st-card {
+            background: #fff;
+            border-radius: 16px;
+            margin: 20px 16px 0;
+            padding: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .st-card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .st-section-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #8e8e93;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 2px;
+        }
+        .st-device-name {
+            font-size: 13px; color: #8e8e93;
+        }
+        .st-show-today {
+            font-size: 15px; color: #007aff;
+            cursor: pointer;
+        }
+        .st-total-time {
+            font-size: 42px;
+            font-weight: 300;
+            color: #000;
+            letter-spacing: -2px;
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+        .st-time-label {
+            font-size: 13px; color: #8e8e93;
+            margin-bottom: 14px;
+        }
+
+        /* Bar chart */
+        .chart-wrap {
+            width: 100%; position: relative;
+        }
+        .chart-svg { width: 100%; display: block; }
+        .bar-day-label { font-size: 9px; fill: #8e8e93; text-anchor: middle; font-family: -apple-system, sans-serif; }
+        .bar-interval-label { font-size: 8px; fill: #8e8e93; text-anchor: end; font-family: -apple-system, sans-serif; }
+        .avg-line { stroke: #34c759; stroke-width: 0.8; stroke-dasharray: 3,2; }
+        .avg-label { font-size: 8px; fill: #34c759; font-family: -apple-system, sans-serif; }
+        .grid-line { stroke: #e5e5ea; stroke-width: 0.5; }
+
+        /* Categories row */
+        .categories-row {
+            display: flex;
+            gap: 24px;
+            padding: 12px 0 4px;
+            border-top: 0.5px solid #e5e5ea;
+            margin-top: 12px;
+        }
+        .cat-item {}
+        .cat-label { font-size: 13px; font-weight: 600; }
+        .cat-time  { font-size: 14px; color: #000; font-weight: 400; }
+
+        .st-updated {
+            font-size: 13px; color: #8e8e93;
+            margin: 8px 16px 0; padding-left: 2px;
+        }
+
+        /* ── Section groups (iOS grouped table style) ── */
+        .group-header {
+            font-size: 13px;
+            font-weight: 400;
+            color: #8e8e93;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin: 24px 16px 8px;
+            padding-left: 4px;
+        }
+        .group-card {
+            background: #fff;
+            border-radius: 12px;
+            margin: 0 16px;
+            overflow: hidden;
+        }
+        .group-row {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 0.5px solid #e5e5ea;
+            min-height: 48px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .group-row:last-child { border-bottom: none; }
+        .group-row:active { background: #d1d1d6; }
+        .row-icon {
+            width: 30px; height: 30px;
+            border-radius: 7px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; flex-shrink: 0;
+            margin-right: 12px;
+        }
+        .row-label { font-size: 17px; color: #000; flex: 1; }
+        .row-value { font-size: 17px; color: #8e8e93; margin-right: 6px; }
+        .row-chevron { color: #c7c7cc; font-size: 16px; }
+
+        /* Toggle */
+        .toggle {
+            width: 51px; height: 31px; border-radius: 16px;
+            position: relative; cursor: pointer; flex-shrink: 0;
+            transition: background 0.2s;
+        }
+        .toggle.on  { background: #34c759; }
+        .toggle.off { background: #e5e5ea; }
+        .toggle::after {
+            content: ''; position: absolute;
+            top: 2px;
+            width: 27px; height: 27px; border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+            transition: left 0.2s;
+        }
+        .toggle.on::after  { left: 22px; }
+        .toggle.off::after { left: 2px; }
+
+        /* Most Used section */
+        .most-used-header {
+            display: flex; align-items: center;
+            justify-content: space-between;
+            margin: 24px 16px 8px;
+        }
+        .most-used-title { font-size: 22px; font-weight: 700; color: #000; }
+        .show-cats-btn { font-size: 15px; color: #007aff; cursor: pointer; }
+
+        /* App rows */
+        .app-row-wrap {
+            background: #fff;
+            border-radius: 12px;
+            margin: 0 16px;
+            overflow: hidden;
+        }
+        .app-row {
+            display: flex; align-items: center;
+            padding: 10px 16px;
+            border-bottom: 0.5px solid #e5e5ea;
+        }
+        .app-row:last-child { border-bottom: none; }
+        .app-icon-sq {
+            width: 34px; height: 34px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; flex-shrink: 0; margin-right: 12px;
+        }
+        .app-info { flex: 1; min-width: 0; }
+        .app-name-lbl { font-size: 16px; color: #000; margin-bottom: 4px; }
+        .app-bar-track {
+            height: 3px; background: #e5e5ea;
+            border-radius: 2px; overflow: hidden;
+        }
+        .app-bar-fill { height: 100%; border-radius: 2px; }
+        .app-time-lbl { font-size: 15px; color: #8e8e93; margin-left: 10px; flex-shrink: 0; }
+        .app-chevron  { color: #c7c7cc; margin-left: 4px; }
+
+        /* Limits */
+        .limits-row {
+            display: flex; align-items: center;
+            padding: 12px 16px;
+            border-bottom: 0.5px solid #e5e5ea;
+        }
+        .limits-row:last-child { border-bottom: none; }
+        .limit-name { font-size: 17px; color: #000; flex: 1; }
+        .limit-val  { font-size: 17px; color: #8e8e93; margin-right: 6px; }
+
+        /* Turn-off (red destructive row) */
+        .destructive-row {
+            background: #fff;
+            border-radius: 12px;
+            margin: 10px 16px 40px;
+            padding: 14px 16px;
+            display: flex; align-items: center;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .destructive-row:active { background: #f2f2f7; }
+        .destructive-label { font-size: 17px; color: #ff3b30; flex: 1; }
+
+        /* Triple-tap hint ripple */
+        @keyframes tapRipple {
+            0%   { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.08); opacity: 0; }
+        }
+        .tap-ripple { animation: tapRipple 0.4s ease-out forwards; }
+
+        /* Spacer */
+        .bottom-spacer { height: 40px; }
+    </style>
+</head>
+<body>
+    <!-- Nav bar -->
+    <div class="navbar">
+        <a href="#" class="navbar-back">
+            <svg viewBox="0 0 10 18" fill="none"><path d="M9 1L1 9l8 8" stroke="#007aff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Settings
+        </a>
+        <div class="navbar-title">Screen Time</div>
+    </div>
+
+    <!-- Screen Time card -->
+    <div class="st-card" id="main-card" style="cursor:pointer;" onclick="window.location.href='details.html'">
+        <div class="st-section-label">Screen Time</div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+            <div>
+                <div class="st-device-name" id="phone-name-display">ALL DEVICES</div>
+            </div>
+            <div class="st-show-today" onclick="event.stopPropagation(); window.location.href='details.html'">Show Today ›</div>
+        </div>
+        <div style="margin-top:6px;">
+            <div style="font-size:13px;color:#8e8e93;">Daily Average</div>
+            <div class="st-total-time" id="average-time">0m</div>
+        </div>
+
+        <!-- Bar chart SVG -->
+        <div class="chart-wrap">
+            <svg class="chart-svg" id="main-chart-svg" viewBox="0 0 320 110" preserveAspectRatio="xMidYMid meet">
+                <!-- Grid lines -->
+                <line x1="30" y1="10" x2="310" y2="10" class="grid-line"/>
+                <line x1="30" y1="35" x2="310" y2="35" class="grid-line"/>
+                <line x1="30" y1="60" x2="310" y2="60" class="grid-line"/>
+                <line x1="30" y1="85" x2="310" y2="85" class="grid-line"/>
+                <!-- Day labels -->
+                <text x="50"  y="100" class="bar-day-label">S</text>
+                <text x="90"  y="100" class="bar-day-label">M</text>
+                <text x="130" y="100" class="bar-day-label">T</text>
+                <text x="170" y="100" class="bar-day-label">W</text>
+                <text x="210" y="100" class="bar-day-label">T</text>
+                <text x="250" y="100" class="bar-day-label">F</text>
+                <text x="290" y="100" class="bar-day-label">S</text>
+                <!-- Y-axis labels -->
+                <g id="y-labels"></g>
+                <!-- Bars -->
+                <g id="bars-container"></g>
+                <!-- Average line -->
+                <g id="avg-line-container"></g>
+            </svg>
+        </div>
+
+        <!-- Categories strip -->
+        <div class="categories-row" id="categories-strip" style="display:none;"></div>
+    </div>
+
+    <div class="st-updated" id="time-display"></div>
+
+    <!-- Limits -->
+    <div id="limits-section" style="display:none;">
+        <div class="group-header">Limits</div>
+        <div class="group-card" id="limits-container"></div>
+    </div>
+
+    <!-- Most Used -->
+    <div id="most-used-section" style="display:none;">
+        <div class="most-used-header">
+            <div class="most-used-title">Most Used</div>
+            <div class="show-cats-btn">Show Categories</div>
+        </div>
+        <div id="most-used-container"></div>
+    </div>
+
+    <!-- Limits controls section -->
+    <div class="group-header">Limits</div>
+    <div class="group-card">
+        <div class="group-row">
+            <div class="row-icon" style="background:#ff9500;">⏱</div>
+            <div class="row-label">App Limits</div>
+            <div class="row-value">Off</div>
+            <div class="row-chevron">›</div>
+        </div>
+        <div class="group-row">
+            <div class="row-icon" style="background:#34c759;">💬</div>
+            <div class="row-label">Communication Limits</div>
+            <div class="row-value">Off</div>
+            <div class="row-chevron">›</div>
+        </div>
+        <div class="group-row">
+            <div class="row-icon" style="background:#5e5ce6;">🌙</div>
+            <div class="row-label">Downtime</div>
+            <div class="row-value">Off</div>
+            <div class="row-chevron">›</div>
+        </div>
+    </div>
+
+    <!-- Content & Privacy -->
+    <div class="group-header">Content &amp; Privacy</div>
+    <div class="group-card">
+        <div class="group-row">
+            <div class="row-icon" style="background:#ff3b30;">🔒</div>
+            <div class="row-label">Content &amp; Privacy Restrictions</div>
+            <div class="toggle off" id="privacy-toggle" onclick="this.classList.toggle('off'); this.classList.toggle('on');"></div>
+        </div>
+    </div>
+
+    <!-- Secret triple-tap button -->
+    <div class="group-card" style="margin: 24px 16px 0;">
+        <div class="destructive-row" id="secret-btn" style="margin:0;border-radius:0;">
+            <span class="destructive-label">Turn Off App and Website Activity</span>
+        </div>
+    </div>
+
+    <div class="bottom-spacer"></div>
+
+    <script src="./script.js"></script>
+    <script>
+        // ── Triple-tap logic ──────────────────────────────────────────────
+        let tapCount = 0;
+        let tapTimer = null;
+
+        const secretBtn = document.getElementById('secret-btn');
+        secretBtn.addEventListener('click', function(e) {
+            tapCount++;
+            clearTimeout(tapTimer);
+
+            // visual feedback
+            this.classList.add('tap-ripple');
+            setTimeout(() => this.classList.remove('tap-ripple'), 400);
+
+            if (tapCount >= 3) {
+                tapCount = 0;
+                window.location.href = 'input.html';
+                return;
+            }
+
+            tapTimer = setTimeout(() => {
+                tapCount = 0;
+            }, 600);
+        });
+
+        // ── Chart render (light theme) ────────────────────────────────────
+        const BAR_X   = [50, 90, 130, 170, 210, 250, 290];
+        const CHART_TOP = 10, CHART_BOT = 85, CHART_H = 75;
+
+        function renderChartLight(data) {
+            const max     = Math.max(...data, 1);
+            const avg     = calculateWeeklyAverage(data);
+            const today   = new Date().getDay(); // 0=Sun
+
+            // Y labels
+            let maxLabel, midLabel;
+            if      (max >= 12*60) { maxLabel='24h'; midLabel='12h'; }
+            else if (max >=  6*60) { maxLabel='12h'; midLabel='6h'; }
+            else if (max >=  4*60) { maxLabel='8h';  midLabel='4h'; }
+            else if (max >=  2*60) { maxLabel='4h';  midLabel='2h'; }
+            else                   { maxLabel='2h';  midLabel='1h'; }
+
+            const yLabels = document.getElementById('y-labels');
+            yLabels.innerHTML = `
+                <text x="26" y="13" class="bar-interval-label">${maxLabel}</text>
+                <text x="26" y="38" class="bar-interval-label">${midLabel}</text>
+                <text x="26" y="88" class="bar-interval-label">0</text>`;
+
+            const maxMins = parseFloat(maxLabel) * 60;
+            function yForMins(m) { return CHART_BOT - (m / maxMins) * CHART_H; }
+
+            // Bars
+            const barsG = document.getElementById('bars-container');
+            barsG.innerHTML = '';
+            const ns = 'http://www.w3.org/2000/svg';
+            data.forEach((val, i) => {
+                if (!val || val <= 0) return;
+                const bh   = Math.min((val / maxMins) * CHART_H, CHART_H);
+                const x    = BAR_X[i] - 13;
+                const y    = CHART_BOT - bh;
+                const isToday = (i === today);
+                const rect = document.createElementNS(ns, 'rect');
+                rect.setAttribute('x', x);
+                rect.setAttribute('y', y);
+                rect.setAttribute('width', 26);
+                rect.setAttribute('height', bh);
+                rect.setAttribute('rx', 3);
+                rect.setAttribute('fill', isToday ? '#007aff' : '#c7e0ff');
+                barsG.appendChild(rect);
+            });
+
+            // Average line
+            const avgG = document.getElementById('avg-line-container');
+            avgG.innerHTML = '';
+            if (avg > 0) {
+                const ay = yForMins(avg);
+                const line = document.createElementNS(ns, 'line');
+                line.setAttribute('x1', 30); line.setAttribute('y1', ay);
+                line.setAttribute('x2', 310); line.setAttribute('y2', ay);
+                line.setAttribute('class', 'avg-line');
+                avgG.appendChild(line);
+                const lbl = document.createElementNS(ns, 'text');
+                lbl.setAttribute('x', 314); lbl.setAttribute('y', ay + 3);
+                lbl.setAttribute('class', 'avg-label');
+                lbl.textContent = 'avg';
+                avgG.appendChild(lbl);
+            }
+        }
+
+        // ── Init ──────────────────────────────────────────────────────────
+        window.onload = function() {
+            loadData();
+            updateTime();
+
+            document.getElementById('average-time').textContent = formatTime(calculateWeeklyAverage(screenTimeData));
+            document.getElementById('phone-name-display').textContent = (phoneName || 'Apple iPhone').toUpperCase();
+
+            renderChartLight(screenTimeData);
+
+            const day = getCurrentDay();
+
+            // Categories
+            renderCategories(day, 'categories-strip');
+            const cs = document.getElementById('categories-strip');
+            if (cs && cs.innerHTML.trim()) cs.style.display = 'flex';
+
+            // Limits
+            const limits = getLimitsData();
+            if (limits && limits.length > 0) {
+                document.getElementById('limits-section').style.display = 'block';
+                renderLimits('limits-container');
+            }
+
+            // Most Used
+            const apps = getAppsForDay(day);
+            if (apps && apps.length > 0) {
+                document.getElementById('most-used-section').style.display = 'block';
+                renderMostUsedLight(day);
+            }
+        };
+
+        function renderMostUsedLight(day) {
+            const container = document.getElementById('most-used-container');
+            const apps = getAppsForDay(day);
+            if (!apps || apps.length === 0) return;
+            const sorted = [...apps].sort((a,b) => b.minutes - a.minutes);
+            const maxMin = sorted[0].minutes;
+            container.innerHTML = `<div class="app-row-wrap">${sorted.map(app => `
+                <div class="app-row">
+                    <div class="app-icon-sq" style="background:${app.color||'#8e8e93'};">${app.emoji||'📱'}</div>
+                    <div class="app-info">
+                        <div class="app-name-lbl">${app.name}</div>
+                        <div class="app-bar-track">
+                            <div class="app-bar-fill" style="width:${maxMin>0?(app.minutes/maxMin*100):0}%;background:#007aff;"></div>
+                        </div>
+                    </div>
+                    <div class="app-time-lbl">${formatTime(app.minutes)}</div>
+                    <div class="app-chevron">›</div>
+                </div>`).join('')}</div>`;
+        }
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/service-worker.js').catch(()=>{});
+        }
+
+        // ── Live chart refresh when input.html saves data ──
+        try {
+            const bc = new BroadcastChannel('stf-refresh');
+            bc.onmessage = function() {
+                loadData();
+                document.getElementById('average-time').textContent = formatTime(calculateWeeklyAverage(screenTimeData));
+                document.getElementById('phone-name-display').textContent = (phoneName || 'Apple iPhone').toUpperCase();
+                renderChartLight(screenTimeData);
+                showToast('Chart updated!');
+            };
+        } catch(e){}
+    </script>
+</body>
+</html>

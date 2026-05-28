@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Day</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body {
+            min-height: 100%; margin: 0;
+            font-family: -apple-system, 'SF Pro Display', Arial, sans-serif;
+            background: #000; color: #e0e0e0; overflow-x: hidden;
+        }
+        .header {
+            background: #000; padding: 12px 15px;
+            display: flex; align-items: center; justify-content: center; position: relative;
+        }
+        .header .back-button {
+            position: absolute; left: 10px;
+            color: #007aff; text-decoration: none; background: transparent;
+            border: none; padding: 0; display: flex; align-items: center;
+        }
+        .header .back-button svg { width: 28px; height: 28px; }
+        .header .back-label { position: absolute; left: 36px; font-size: 17px; color: #007aff; }
+        .header .title { font-size: 17px; font-weight: 600; color: #f0f0f5; }
+
+        .day-picker {
+            display: flex; overflow-x: auto; gap: 8px;
+            padding: 12px 15px; scrollbar-width: none;
+        }
+        .day-picker::-webkit-scrollbar { display: none; }
+        .day-chip {
+            flex-shrink: 0; padding: 7px 16px;
+            border-radius: 20px; font-size: 14px; font-weight: 500;
+            background: #1c1c1e; color: #8b8b8d;
+            cursor: pointer; border: none; font-family: inherit;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .day-chip.active { background: #007aff; color: #fff; }
+
+        .section { margin: 16px 15px 0; }
+        .section-title {
+            font-size: 13px; color: #8b8b8d;
+            text-transform: uppercase; letter-spacing: .4px;
+            margin-bottom: 6px; padding-left: 4px;
+        }
+        .ios-cell {
+            background: #1c1c1e;
+            padding: 12px 16px;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: .5px solid #3a3a3c;
+        }
+        .ios-cell:first-of-type { border-radius: 12px 12px 0 0; }
+        .ios-cell:last-of-type  { border-radius: 0 0 12px 12px; border-bottom: none; }
+        .cell-label { font-size: 16px; color: #fff; }
+        .cell-icon  {
+            width: 28px; height: 28px; border-radius: 7px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; flex-shrink: 0; margin-right: 12px;
+        }
+        .cell-left { display: flex; align-items: center; }
+
+        input[type="number"] {
+            background: transparent; border: none; outline: none;
+            color: #8b8b8d; font-size: 16px;
+            text-align: right; width: 80px;
+            font-family: inherit;
+        }
+        input[type="number"]:focus { color: #fff; }
+
+        .total-bar {
+            background: #1c1c1e; border-radius: 12px;
+            padding: 14px 16px; margin: 14px 15px 0;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .total-label { font-size: 15px; color: #8b8b8d; }
+        .total-value { font-size: 22px; font-weight: 300; color: #fff; }
+
+        .btn-row { margin: 16px 15px 40px; }
+        .btn {
+            width: 100%; padding: 15px;
+            border: none; border-radius: 12px;
+            font-size: 16px; font-weight: 600;
+            cursor: pointer; font-family: inherit;
+        }
+        .btn-save { background: #007aff; color: #fff; }
+        .btn-save:active { opacity: .75; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <a href="input.html" class="back-button">
+            <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" stroke="#007aff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <div class="back-label">Back</div>
+        <div class="title" id="page-title">Edit Day</div>
+    </div>
+
+    <!-- Day picker chips -->
+    <div class="day-picker" id="day-picker">
+        <button class="day-chip" data-day="Sunday">Sun</button>
+        <button class="day-chip" data-day="Monday">Mon</button>
+        <button class="day-chip" data-day="Tuesday">Tue</button>
+        <button class="day-chip" data-day="Wednesday">Wed</button>
+        <button class="day-chip" data-day="Thursday">Thu</button>
+        <button class="day-chip" data-day="Friday">Fri</button>
+        <button class="day-chip" data-day="Saturday">Sat</button>
+    </div>
+
+    <!-- Category inputs -->
+    <div class="section">
+        <div class="section-title">Categories (minutes)</div>
+        <div class="ios-cell">
+            <div class="cell-left"><div class="cell-icon" style="background:#30b0c7;">💬</div><div class="cell-label">Social</div></div>
+            <input type="number" id="social" value="0" min="0">
+        </div>
+        <div class="ios-cell">
+            <div class="cell-left"><div class="cell-icon" style="background:#ff375f;">🎮</div><div class="cell-label">Games</div></div>
+            <input type="number" id="games" value="0" min="0">
+        </div>
+        <div class="ios-cell">
+            <div class="cell-left"><div class="cell-icon" style="background:#ff2d55;">🎬</div><div class="cell-label">Entertainment</div></div>
+            <input type="number" id="entertainment" value="0" min="0">
+        </div>
+        <div class="ios-cell">
+            <div class="cell-left"><div class="cell-icon" style="background:#ff9f0a;">🎨</div><div class="cell-label">Creativity</div></div>
+            <input type="number" id="creativity" value="0" min="0">
+        </div>
+        <div class="ios-cell">
+            <div class="cell-left"><div class="cell-icon" style="background:#34c759;">📊</div><div class="cell-label">Productivity</div></div>
+            <input type="number" id="productivity" value="0" min="0">
+        </div>
+        <div class="ios-cell">
+            <div class="cell-left"><div class="cell-icon" style="background:#5856d6;">💰</div><div class="cell-label">Finance</div></div>
+            <input type="number" id="finance" value="0" min="0">
+        </div>
+        <div class="ios-cell">
+            <div class="cell-left"><div class="cell-icon" style="background:#007aff;">📚</div><div class="cell-label">Education</div></div>
+            <input type="number" id="education" value="0" min="0">
+        </div>
+        <div class="ios-cell">
+            <div class="cell-left"><div class="cell-icon" style="background:#64d2ff;">📰</div><div class="cell-label">Info &amp; Reading</div></div>
+            <input type="number" id="informationAndReading" value="0" min="0">
+        </div>
+        <div class="ios-cell">
+            <div class="cell-left"><div class="cell-icon" style="background:#30d158;">🏃</div><div class="cell-label">Health &amp; Fitness</div></div>
+            <input type="number" id="healthAndFitness" value="0" min="0">
+        </div>
+        <div class="ios-cell">
+            <div class="cell-left"><div class="cell-icon" style="background:#8e8e93;">🔧</div><div class="cell-label">Utilities</div></div>
+            <input type="number" id="utilities" value="0" min="0">
+        </div>
+        <div class="ios-cell">
+            <div class="cell-left"><div class="cell-icon" style="background:#ff9f0a;">🛍</div><div class="cell-label">Shopping &amp; Food</div></div>
+            <input type="number" id="shoppingAndFood" value="0" min="0">
+        </div>
+        <div class="ios-cell">
+            <div class="cell-left"><div class="cell-icon" style="background:#34c759;">✈️</div><div class="cell-label">Travel</div></div>
+            <input type="number" id="travel" value="0" min="0">
+        </div>
+        <div class="ios-cell">
+            <div class="cell-left"><div class="cell-icon" style="background:#636366;">📱</div><div class="cell-label">Other</div></div>
+            <input type="number" id="other" value="0" min="0">
+        </div>
+    </div>
+
+    <div class="total-bar">
+        <div class="total-label">Total</div>
+        <div class="total-value" id="total-display">0m</div>
+    </div>
+
+    <div class="btn-row">
+        <button class="btn btn-save" onclick="saveDayData()">Save</button>
+    </div>
+
+    <script src="./script.js"></script>
+    <script>
+        const CATEGORIES = ['social','games','entertainment','creativity','productivity',
+                            'finance','education','informationAndReading','healthAndFitness',
+                            'utilities','shoppingAndFood','travel','other'];
+        const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+        let selectedDay = getQueryParam('day') || 'Sunday';
+
+        function updateTotalDisplay() {
+            const total = CATEGORIES.reduce((s, c) => {
+                return s + (parseInt(document.getElementById(c).value) || 0);
+            }, 0);
+            document.getElementById('total-display').textContent = formatTime(total);
+        }
+
+        function loadDayData() {
+            const data = JSON.parse(localStorage.getItem(selectedDay)) || {};
+            CATEGORIES.forEach(c => {
+                const el = document.getElementById(c);
+                if (el) el.value = data[c] || 0;
+            });
+            updateTotalDisplay();
+        }
+
+        function saveDayData() {
+            const dayData = {};
+            CATEGORIES.forEach(c => {
+                const v = parseInt(document.getElementById(c).value) || 0;
+                if (v > 0) dayData[c] = v;
+            });
+
+            const total = Object.values(dayData).reduce((s, v) => s + v, 0);
+
+            // Save category breakdown
+            localStorage.setItem(selectedDay, JSON.stringify(dayData));
+            // Save the day's total with correct key
+            localStorage.setItem(selectedDay + 'Total', total);
+
+            showToast(`Saved ${selectedDay}: ${formatTime(total)}`);
+        }
+
+        // Listen to all inputs for live total
+        CATEGORIES.forEach(c => {
+            document.getElementById(c).addEventListener('input', updateTotalDisplay);
+        });
+
+        // Day chip selection
+        document.getElementById('day-picker').addEventListener('click', function(e) {
+            const chip = e.target.closest('.day-chip');
+            if (!chip) return;
+            selectedDay = chip.dataset.day;
+            document.querySelectorAll('.day-chip').forEach(ch => ch.classList.remove('active'));
+            chip.classList.add('active');
+            document.getElementById('page-title').textContent = selectedDay;
+            loadDayData();
+        });
+
+        window.onload = function() {
+            // Activate correct chip
+            document.querySelectorAll('.day-chip').forEach(ch => {
+                if (ch.dataset.day === selectedDay) {
+                    ch.classList.add('active');
+                    ch.scrollIntoView({ inline: 'center', behavior: 'smooth' });
+                }
+            });
+            document.getElementById('page-title').textContent = selectedDay;
+            loadDayData();
+        };
+    </script>
+</body>
+</html>

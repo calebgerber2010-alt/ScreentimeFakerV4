@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activity Details</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body {
+            min-height: 100%; margin: 0;
+            font-family: -apple-system, 'SF Pro Display', Arial, sans-serif;
+            background: #000; color: #e0e0e0; overflow-x: hidden;
+        }
+        .header {
+            background: #000; padding: 12px 15px;
+            display: flex; align-items: center; justify-content: center; position: relative;
+        }
+        .header .back-button {
+            position: absolute; left: 10px;
+            color: #007aff; text-decoration: none; background: transparent;
+            border: none; padding: 0; display: flex; align-items: center;
+        }
+        .header .back-button svg { width: 28px; height: 28px; }
+        .header .screen-time { position: absolute; left: 35px; font-size: 17px; color: #007aff; cursor: pointer; }
+        .header .title { font-size: 17px; font-weight: 600; color: #f0f0f5; }
+
+        /* Day nav */
+        .day-nav {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 8px 15px; margin-bottom: 4px;
+        }
+        .day-nav-btn {
+            width: 28px; height: 28px; border-radius: 50%;
+            background: #1c1c1e; border: none;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: #fff; font-size: 16px;
+        }
+        .day-nav-label { font-size: 15px; color: #fff; font-weight: 500; }
+
+        .toggle-container {
+            display: flex; position: relative;
+            width: 300px; height: 32px;
+            margin: 4px auto 12px;
+            border-radius: 9px; overflow: hidden;
+            background: #1c1c1e; padding: 2px;
+        }
+        .toggle-option {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: 500; cursor: pointer;
+            position: relative; z-index: 1; color: #fff;
+            transition: color .2s;
+        }
+        .highlight {
+            position: absolute; top: 2px; left: 2px;
+            width: calc(50% - 4px); height: calc(100% - 4px);
+            background: rgba(255,255,255,.15); border-radius: 7px;
+            transition: transform .25s ease; z-index: 0;
+        }
+
+        .rounded-rectangle {
+            background: #1c1c1e; border-radius: 12px;
+            padding: 20px;
+            width: calc(100% - 30px);
+            margin: 0 15px;
+            height: 300px;
+            position: relative;
+            transition: height .25s ease;
+        }
+        .screen-time-label {
+            font-size: 12px; color: #8b8b8d; letter-spacing: .5px;
+            position: absolute; top: 14px; left: 15px;
+        }
+        .current-data { font-size: 16px; color: #8b8b8d; position: absolute; top: 30px; left: 15px; }
+        .current-data-time { font-size: 36px; font-weight: 300; color: #fff; position: absolute; top: 50px; left: 15px; }
+
+        .grid, .extra-grid {
+            position: absolute; top: 60px;
+            left: 15px; right: 15px; bottom: 20px;
+            pointer-events: none;
+            width: calc(100% - 30px); height: auto; overflow: visible;
+        }
+        .vertical-line   { stroke: #3a3a3c; stroke-width: .3px; stroke-dasharray: 1,1; }
+        .horizontal-line  { stroke: #3a3a3c; stroke-width: .3px; }
+        .day-label        { font-size: 4px; fill: #6a6a6a; text-anchor: start; }
+        .interval-label   { font-size: 4px; fill: #6a6a6a; text-anchor: start; }
+        .average-text     { font-size: 4px; fill: #41c85c; text-anchor: start; }
+        .average-line     { stroke: #41c85c; stroke-width: .4px; stroke-dasharray: 1,1.8; }
+        .time-display { font-size: 13px; color: #8b8b8d; position: absolute; left: 15px; bottom: -25px; }
+
+        /* Categories strip */
+        .categories-strip {
+            display: flex; gap: 20px; flex-wrap: wrap;
+            padding: 14px 15px 0;
+        }
+
+        /* Section headers */
+        .section-header {
+            font-size: 22px; font-weight: 600; color: #fff;
+            margin: 22px 15px 10px; padding: 0;
+        }
+
+        /* Limits section */
+        .limits-row {
+            background: #1c1c1e; border-radius: 12px; overflow: hidden;
+            margin: 0 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <a href="index.html" class="back-button">
+            <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" stroke="#007aff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <div class="screen-time" onclick="window.location.href='index.html';">Screen Time</div>
+        <div class="title" id="title">Apple iPhone</div>
+    </div>
+
+    <!-- Day navigation -->
+    <div class="day-nav">
+        <button class="day-nav-btn" id="prev-day">‹</button>
+        <span class="day-nav-label" id="day-nav-label">Today</span>
+        <button class="day-nav-btn" id="next-day">›</button>
+    </div>
+
+    <div class="toggle-container">
+        <div class="highlight" id="highlight"></div>
+        <div class="toggle-option" data-option="week" data-height="300px">Week</div>
+        <div class="toggle-option" data-option="day"  data-height="395px">Day</div>
+    </div>
+
+    <div class="rounded-rectangle" id="roundedRectangle">
+        <div class="screen-time-label">SCREEN TIME</div>
+        <div class="current-data">Daily Average</div>
+        <div class="current-data-time" id="current-data-time">0m</div>
+
+        <svg class="grid" viewBox="0 0 105 50" width="100%" height="100%">
+            <line x1="0" y1="10" x2="0" y2="45" class="vertical-line"/>
+            <line x1="13.75" y1="10" x2="13.75" y2="45" class="vertical-line"/>
+            <line x1="27.5" y1="10" x2="27.5" y2="45" class="vertical-line"/>
+            <line x1="41.25" y1="10" x2="41.25" y2="45" class="vertical-line"/>
+            <line x1="55" y1="10" x2="55" y2="45" class="vertical-line"/>
+            <line x1="68.75" y1="10" x2="68.75" y2="45" class="vertical-line"/>
+            <line x1="82.5" y1="10" x2="82.5" y2="45" class="vertical-line"/>
+            <line x1="96.25" y1="10" x2="96.25" y2="45" class="vertical-line"/>
+            <line x1="0" y1="10" x2="96.25" y2="10" class="horizontal-line"/>
+            <line x1="0" y1="17" x2="96.25" y2="17" class="horizontal-line"/>
+            <line x1="0" y1="24" x2="96.25" y2="24" class="horizontal-line"/>
+            <line x1="0" y1="31" x2="96.25" y2="31" class="horizontal-line"/>
+            <line x1="0" y1="38" x2="96.25" y2="38" class="horizontal-line"/>
+            <text x="1.5" y="44" class="day-label">S</text>
+            <text x="15.25" y="44" class="day-label">M</text>
+            <text x="29" y="44" class="day-label">T</text>
+            <text x="42.75" y="44" class="day-label">W</text>
+            <text x="56.5" y="44" class="day-label">T</text>
+            <text x="70.25" y="44" class="day-label">F</text>
+            <text x="84" y="44" class="day-label">S</text>
+            <g id="interval-labels"></g>
+            <g id="bars-container"></g>
+            <g id="average-line-container"></g>
+        </svg>
+
+        <svg class="extra-grid" viewBox="0 0 105 50" width="100%" height="100%" style="display:none;">
+            <line x1="0" y1="60" x2="0" y2="95" class="vertical-line"/>
+            <line x1="24.0625" y1="60" x2="24.0625" y2="95" class="vertical-line"/>
+            <line x1="48.125" y1="60" x2="48.125" y2="95" class="vertical-line"/>
+            <line x1="72.1875" y1="60" x2="72.1875" y2="95" class="vertical-line"/>
+            <line x1="96.25" y1="60" x2="96.25" y2="95" class="vertical-line"/>
+            <line x1="0" y1="60" x2="96.25" y2="60" class="horizontal-line"/>
+            <line x1="0" y1="67" x2="96.25" y2="67" class="horizontal-line"/>
+            <line x1="0" y1="74" x2="96.25" y2="74" class="horizontal-line"/>
+            <line x1="0" y1="81" x2="96.25" y2="81" class="horizontal-line"/>
+            <line x1="0" y1="88" x2="96.25" y2="88" class="horizontal-line"/>
+            <text x="98" y="61.5" class="interval-label">60m</text>
+            <text x="98" y="75.5" class="interval-label">30m</text>
+            <text x="98" y="89.5" class="interval-label">0</text>
+            <text x="1.5" y="94" class="day-label">12 AM</text>
+            <text x="25.5625" y="94" class="day-label">6 AM</text>
+            <text x="49.625" y="94" class="day-label">12 PM</text>
+            <text x="73.6875" y="94" class="day-label">6 PM</text>
+        </svg>
+
+        <div id="time-display" class="time-display"></div>
+    </div>
+
+    <!-- Categories strip -->
+    <div class="categories-strip" id="categories-strip" style="display:none;"></div>
+
+    <!-- Limits -->
+    <div id="limits-section" style="display:none;">
+        <div class="section-header" style="font-size:13px;color:#8b8b8d;text-transform:uppercase;letter-spacing:.4px;margin:18px 15px 6px;">Limits</div>
+        <div id="limits-container"></div>
+    </div>
+
+    <!-- Most Used -->
+    <div id="most-used-section" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin:22px 15px 8px;">
+            <div style="font-size:22px;font-weight:600;color:#fff;">Most Used</div>
+            <div style="font-size:14px;color:#007aff;cursor:pointer;">Show Categories</div>
+        </div>
+        <div id="most-used-container"></div>
+    </div>
+
+    <!-- Pickups -->
+    <div id="pickups-section" style="display:none;">
+        <div style="font-size:22px;font-weight:600;color:#fff;margin:22px 15px 8px;">Pickups</div>
+        <div id="pickups-container"></div>
+    </div>
+
+    <!-- Notifications -->
+    <div id="notifications-section" style="display:none;">
+        <div style="font-size:22px;font-weight:600;color:#fff;margin:22px 15px 8px;">Notifications</div>
+        <div id="notifications-container"></div>
+    </div>
+
+    <div style="height:40px;"></div>
+
+    <script src="./script.js"></script>
+    <script>
+        const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        let activeDayIndex = new Date().getDay(); // default today
+
+        function getDayLabel(idx) {
+            const today = new Date().getDay();
+            if (idx === today) return 'Today, ' + new Date().toLocaleDateString('en-US', {month:'long',day:'numeric'});
+            const d = new Date(); d.setDate(d.getDate() - (today - idx + 7) % 7);
+            return d.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
+        }
+
+        function refreshDayView() {
+            const day = DAYS[activeDayIndex];
+            document.getElementById('day-nav-label').textContent = getDayLabel(activeDayIndex);
+
+            // Categories
+            renderCategories(day, 'categories-strip');
+            const catStrip = document.getElementById('categories-strip');
+            if (catStrip && catStrip.innerHTML.trim()) catStrip.style.display = 'flex';
+
+            // Limits
+            const limits = getLimitsData();
+            const limSec = document.getElementById('limits-section');
+            if (limits && limits.length > 0) {
+                limSec.style.display = 'block';
+                renderLimits('limits-container');
+            } else {
+                limSec.style.display = 'none';
+            }
+
+            // Most Used
+            const apps = getAppsForDay(day);
+            const muSec = document.getElementById('most-used-section');
+            if (apps && apps.length > 0) {
+                muSec.style.display = 'block';
+                renderMostUsed(day, 'most-used-container');
+            } else {
+                muSec.style.display = 'none';
+            }
+
+            // Pickups
+            const pickups = getPickupsForDay(day);
+            const pkSec = document.getElementById('pickups-section');
+            if (pickups && pickups.total > 0) {
+                pkSec.style.display = 'block';
+                renderPickups(day, 'pickups-container');
+            } else {
+                pkSec.style.display = 'none';
+            }
+
+            // Notifications
+            const notifs = getNotificationsForDay(day);
+            const ntSec = document.getElementById('notifications-section');
+            if (notifs && notifs.total > 0) {
+                ntSec.style.display = 'block';
+                renderNotifications(day, 'notifications-container');
+            } else {
+                ntSec.style.display = 'none';
+            }
+        }
+
+        document.getElementById('prev-day').addEventListener('click', function() {
+            activeDayIndex = (activeDayIndex + 6) % 7;
+            refreshDayView();
+        });
+        document.getElementById('next-day').addEventListener('click', function() {
+            activeDayIndex = (activeDayIndex + 1) % 7;
+            refreshDayView();
+        });
+
+        window.onload = function() {
+            updateTime();
+            const savedName = localStorage.getItem('phoneName') || 'Apple iPhone';
+            document.getElementById('title').textContent = savedName;
+            updateCurrentData();
+
+            const highlight = document.getElementById('highlight');
+            const options   = document.querySelectorAll('.toggle-option');
+            const rect      = document.getElementById('roundedRectangle');
+
+            function applyHighlight(idx) {
+                const w = options[0].offsetWidth;
+                highlight.style.width     = w + 'px';
+                highlight.style.transform = `translateX(${idx * w}px)`;
+                rect.style.height = options[idx].dataset.height;
+            }
+
+            const defaultIdx = Array.from(options).findIndex(o => o.dataset.option === 'week');
+            applyHighlight(defaultIdx);
+            updateIntervalLabels(screenTimeData);
+            renderBars(screenTimeData);
+            renderAverageLine(screenTimeData);
+
+            options.forEach((opt, i) => {
+                opt.addEventListener('click', function() {
+                    viewMode = opt.dataset.option;
+                    updateCurrentData();
+                    applyHighlight(i);
+                    updateIntervalLabels(screenTimeData);
+                    renderBars(screenTimeData);
+                    renderAverageLine(screenTimeData);
+                });
+            });
+
+            refreshDayView();
+        };
+    </script>
+</body>
+</html>
